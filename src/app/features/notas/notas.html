@@ -1,6 +1,7 @@
 <div class="header-actions">
   <h2>Gestión de Notas</h2>
-  <button class="btn-primary" (click)="abrirModalCrear()">+ Nueva Nota</button>
+  <!-- Agregamos el *ngIf para que solo Admin (1) y Profesor (2) vean este botón -->
+  <button class="btn-primary" *ngIf="rol === 1 || rol === 2" (click)="abrirModalCrear()">+ Nueva Nota</button>
 </div>
 
 <div class="table-container">
@@ -19,10 +20,13 @@
         <td data-label="Calificación"><strong>{{ nota.calificacion }}</strong></td>
         <td data-label="Ponderación">{{ nota.ponderacion }}</td>
         <td data-label="Acciones">
-          <div class="action-buttons">
+          <!-- Aquí agregamos el *ngIf para los botones de Editar y Eliminar -->
+          <div class="action-buttons" *ngIf="rol === 1 || rol === 2">
             <button class="btn-edit" (click)="abrirModalEditar(nota)">Editar</button>
             <button class="btn-delete" (click)="eliminar(nota.id_nota)">Eliminar</button>
           </div>
+          <!-- Si el usuario es Estudiante (rol 3), ve este texto -->
+          <span *ngIf="rol === 3" style="color: #6c757d; font-size: 12px;">Solo lectura</span>
         </td>
       </tr>
     </tbody>

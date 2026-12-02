@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { NotaService } from '../../core/services/nota';
 import { NotaCurso } from '../../core/services/mock-api';
 import { ResaltarDirective } from '../../shared/directives/resaltar';
+import { AuthService } from '../../core/services/auth'; // <-- 1. AGREGADO
 
 @Component({
   selector: 'app-notas',
@@ -15,6 +16,9 @@ import { ResaltarDirective } from '../../shared/directives/resaltar';
 export class NotasComponent implements OnInit {
   private notaService = inject(NotaService);
   private cdr = inject(ChangeDetectorRef);
+  private authService = inject(AuthService); // <-- 2. AGREGADO
+
+  rol = this.authService.getRol(); // <-- 3. AGREGADO (Aquí guardamos el rol)
 
   notas: NotaCurso[] = [];
   mostrarModal = false;
