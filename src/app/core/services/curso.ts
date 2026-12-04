@@ -6,7 +6,7 @@ import { Curso } from './mock-api';
 @Injectable({ providedIn: 'root' })
 export class CursoService {
   private http = inject(HttpClient);
-  private apiUrl = 'api/cursos'; // Sin la barra inicial
+  private apiUrl = 'http://localhost:3000/api/cursos';
 
   getCursos(): Observable<Curso[]> { 
     return this.http.get<Curso[]>(this.apiUrl); 

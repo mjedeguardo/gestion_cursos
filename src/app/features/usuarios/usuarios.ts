@@ -1,10 +1,11 @@
-import { Component, OnInit, inject, ChangeDetectorRef } from '@angular/core'; // <-- Agregamos ChangeDetectorRef
+import { Component, OnInit, inject, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { UsuarioService } from '../../core/services/usuario';
 import { Usuario } from '../../core/services/mock-api';
 import { EstadoPipe } from '../../shared/pipes/estado-pipe';
 import { ResaltarDirective } from '../../shared/directives/resaltar';
+import { AuthService } from '../../core/services/auth'; 
 
 @Component({
   selector: 'app-usuarios',
@@ -15,7 +16,10 @@ import { ResaltarDirective } from '../../shared/directives/resaltar';
 })
 export class UsuariosComponent implements OnInit {
   private usuarioService = inject(UsuarioService);
-  private cdr = inject(ChangeDetectorRef); // <-- Lo inyectamos
+  private cdr = inject(ChangeDetectorRef);
+  private authService = inject(AuthService); 
+
+  rol = this.authService.getRol(); 
 
   usuarios: Usuario[] = [];
   mostrarModal = false;
@@ -29,19 +33,17 @@ export class UsuariosComponent implements OnInit {
   cargarUsuarios() {
     this.usuarioService.getUsuarios().subscribe({
       next: (data) => {
-        console.log('Datos que llegan al componente:', data);
         this.usuarios = [...data]; 
-        
-        // ¡EL TRUCO MÁGICO!
         this.cdr.detectChanges(); 
       },
       error: (err) => console.error('Error al cargar:', err)
     });
   }
 
-  resetFormulario(): Usuario {
-    return { id_usuario: 0, dni: '', nombre: '', apellido: '', email: '', estado: 1, id_rol: 1 };
-  }
+resetFormulario(): Usuario {
+  // Por defecto creará un Profesor, para que el admin no cree estudiantes aquí
+  return { id_usuario: 0, dni: '', nombre: '', apellido: '', email: '', estado: 1, id_rol: 2 };
+}
 
   abrirModalCrear() {
     this.editando = false;

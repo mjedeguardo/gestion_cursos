@@ -1,24 +1,24 @@
 <div class="header-actions">
   <h2>Gestión de Cursos</h2>
-  <button *ngIf="puedeEditar" class="btn-primary" (click)="abrirModalCrear()">+ Nuevo Curso</button>
+  <!-- Solo el Admin puede crear cursos -->
+  <button class="btn-primary" *ngIf="rol === 1" (click)="abrirModalCrear()">+ Nuevo Curso</button>
 </div>
 
 <div class="table-container">
   <table class="responsive-table">
     <thead>
       <tr>
-        <th>ID</th><th>Sección</th><th>Nombre del Curso</th><th>Descripción</th><th>Estado</th><th>Acciones</th>
+        <th>ID</th><th>Nombre del Curso</th><th>Descripción</th><th>Estado</th><th>Acciones</th>
       </tr>
     </thead>
     <tbody>
       <tr *ngFor="let curso of cursos" appResaltar>
         <td data-label="ID">{{ curso.id_curso }}</td>
-        <td data-label="Sección">{{ curso.id_seccion }}</td>
         <td data-label="Nombre">{{ curso.nombre }}</td>
         <td data-label="Descripción">{{ curso.descripcion }}</td>
         <td data-label="Estado"><span class="badge" [ngClass]="curso.estado === 1 ? 'bg-success' : 'bg-danger'">{{ curso.estado | estado }}</span></td>
         <td data-label="Acciones">
-          <div class="action-buttons" *ngIf="puedeEditar">
+          <div class="action-buttons" *ngIf="rol === 1">
             <button class="btn-edit" (click)="abrirModalEditar(curso)">Editar</button>
             <button class="btn-delete" (click)="eliminar(curso.id_curso)">Eliminar</button>
           </div>
@@ -31,7 +31,7 @@
 <div class="modal-overlay" *ngIf="mostrarModal">
   <div class="modal-content">
     <h3>{{ editando ? 'Editar' : 'Nuevo' }} Curso</h3>
-    <div class="form-group"><label>ID Sección:</label><input type="number" [(ngModel)]="cursoActual.id_seccion"></div>
+    <!-- QUITAMOS EL INPUT DE ID SECCIÓN -->
     <div class="form-group"><label>Nombre:</label><input type="text" [(ngModel)]="cursoActual.nombre"></div>
     <div class="form-group"><label>Descripción:</label><input type="text" [(ngModel)]="cursoActual.descripcion"></div>
     <div class="form-group">

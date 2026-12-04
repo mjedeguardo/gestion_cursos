@@ -1,31 +1,41 @@
 <div class="header-actions">
   <h2>Gestión de Notas</h2>
-  <!-- Agregamos el *ngIf para que solo Admin (1) y Profesor (2) vean este botón -->
-  <button class="btn-primary" *ngIf="rol === 1 || rol === 2" (click)="abrirModalCrear()">+ Nueva Nota</button>
+  <!-- Solo el Profesor (rol 2) puede crear notas -->
+  <button class="btn-primary" *ngIf="rol === 2" (click)="abrirModalCrear()">+ Nueva Nota</button>
 </div>
 
-<div class="table-container">
+<!-- ========================================== -->
+<!-- VISTA PARA EL ADMINISTRADOR (SOLO REPORTES) -->
+<!-- ========================================== -->
+<div *ngIf="rol === 1" style="margin-bottom: 20px; padding: 25px; background: #f8f9fa; border-radius: 8px; border-left: 5px solid #007bff; box-shadow: 0 2px 5px rgba(0,0,0,0.05);">
+  <h3 style="margin-top: 0; color: #333;">Panel de Administración</h3>
+  <p style="color: #666;">Como administrador, tu rol es supervisar. Puedes consultar los reportes oficiales de calificaciones generados por los docentes.</p>
+  <button class="btn-primary" style="background: #007bff; font-size: 16px; padding: 12px 20px;" (click)="verReporte()">📊 Consultar Reporte de Notas</button>
+</div>
+
+<!-- ========================================== -->
+<!-- VISTA PARA EL PROFESOR Y ESTUDIANTE (TABLA) -->
+<!-- ========================================== -->
+<div class="table-container" *ngIf="rol === 2 || rol === 3">
   <table class="responsive-table">
     <thead>
       <tr>
-        <th>ID</th><th>ID Curso</th><th>ID Alumno</th><th>Evaluación</th><th>Calificación</th><th>Ponderación</th><th>Acciones</th>
+        <th>ID</th><th>Curso</th><th>Alumno</th><th>Evaluación</th><th>Calificación</th><th>Ponderación</th><th>Acciones</th>
       </tr>
     </thead>
     <tbody>
       <tr *ngFor="let nota of notas" appResaltar>
         <td data-label="ID">{{ nota.id_nota }}</td>
-        <td data-label="ID Curso">{{ nota.id_curso }}</td>
-        <td data-label="ID Alumno">{{ nota.id_alumno }}</td>
+        <td data-label="Curso">{{ nota.id_curso }}</td>
+        <td data-label="Alumno">{{ nota.id_alumno }}</td>
         <td data-label="Evaluación">{{ nota.nombre_evaluacion }}</td>
         <td data-label="Calificación"><strong>{{ nota.calificacion }}</strong></td>
-        <td data-label="Ponderación">{{ nota.ponderacion }}</td>
+        <td data-label="Ponderación">{{ nota.ponderacion * 100 }}%</td>
         <td data-label="Acciones">
-          <!-- Aquí agregamos el *ngIf para los botones de Editar y Eliminar -->
-          <div class="action-buttons" *ngIf="rol === 1 || rol === 2">
+          <!-- Solo el Profesor (2) puede editar. NO puede eliminar -->
+          <div class="action-buttons" *ngIf="rol === 2">
             <button class="btn-edit" (click)="abrirModalEditar(nota)">Editar</button>
-            <button class="btn-delete" (click)="eliminar(nota.id_nota)">Eliminar</button>
           </div>
-          <!-- Si el usuario es Estudiante (rol 3), ve este texto -->
           <span *ngIf="rol === 3" style="color: #6c757d; font-size: 12px;">Solo lectura</span>
         </td>
       </tr>
@@ -33,17 +43,99 @@
   </table>
 </div>
 
+<!-- ========================================== -->
+<!-- MODAL 1: CREAR / EDITAR NOTA (SOLO PROFE)  -->
+<!-- ========================================== -->
 <div class="modal-overlay" *ngIf="mostrarModal">
   <div class="modal-content">
     <h3>{{ editando ? 'Editar' : 'Nueva' }} Nota</h3>
-    <div class="form-group"><label>ID Curso:</label><input type="number" [(ngModel)]="notaActual.id_curso"></div>
-    <div class="form-group"><label>ID Alumno:</label><input type="number" [(ngModel)]="notaActual.id_alumno"></div>
-    <div class="form-group"><label>Evaluación:</label><input type="text" [(ngModel)]="notaActual.nombre_evaluacion"></div>
-    <div class="form-group"><label>Calificación:</label><input type="number" [(ngModel)]="notaActual.calificacion"></div>
-    <div class="form-group"><label>Ponderación:</label><input type="number" step="0.01" [(ngModel)]="notaActual.ponderacion"></div>
+    
+    <div class="form-group">
+      <label>Curso:</label>
+      <select [(ngModel)]="notaActual.id_curso">
+        <option *ngFor="let curso of listaCursos" [ngValue]="curso.id_curso">{{ curso.nombre }}</option>
+      </select>
+    </div>
+
+  <div class="form-group">
+  <label>Alumno:</label>
+  <select [(ngModel)]="notaActual.id_alumno">
+    <!-- Mostramos el Nombre y Apellido real -->
+    <option *ngFor="let alumno of listaAlumnos" [ngValue]="alumno.id_alumno">
+      {{ alumno.nombre }} {{ alumno.apellido }}
+    </option>
+  </select>
+</div>
+
+    <!-- SELECTOR DE EVALUACIÓN (AUTOMATIZA LA PONDERACIÓN) -->
+    <div class="form-group">
+      <label>Evaluación:</label>
+      <select [(ngModel)]="notaActual.nombre_evaluacion" (change)="actualizarPonderacion()">
+        <option value="Examen Parcial">Examen Parcial (40%)</option>
+        <option value="Examen Final">Examen Final (60%)</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label>Calificación (0 - 20):</label>
+      <input type="number" min="0" max="20" [(ngModel)]="notaActual.calificacion" required>
+    </div>
+    
+    <!-- Mostramos la ponderación como texto, no como selector -->
+    <div class="form-group">
+      <label>Ponderación asignada:</label>
+      <input type="text" [value]="notaActual.ponderacion * 100 + '%'" disabled style="background: #e9ecef; color: #495057; font-weight: bold;">
+    </div>
+    
     <div class="modal-actions">
       <button class="btn-cancel" (click)="cerrarModal()">Cancelar</button>
       <button class="btn-save" (click)="guardar()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ========================================== -->
+<!-- MODAL 2: REPORTE DE CALIFICACIONES (ADMIN) -->
+<!-- ========================================== -->
+<div class="modal-overlay" *ngIf="mostrarReporte">
+  <div class="modal-content" style="max-width: 500px;">
+    <h3>📊 Reporte Oficial de Calificaciones</h3>
+    
+    <div style="display: flex; gap: 10px; margin-bottom: 20px;">
+      <div class="form-group" style="flex: 1;">
+        <label>Seleccione Curso:</label>
+        <select [(ngModel)]="reporteCursoId" (ngModelChange)="actualizarPromedio()">
+          <option *ngFor="let curso of listaCursos" [ngValue]="curso.id_curso">{{ curso.nombre }}</option>
+        </select>
+      </div>
+      <div class="form-group" style="flex: 1;">
+        <label>Seleccione Alumno:</label>
+        <select [(ngModel)]="reporteAlumnoId" (ngModelChange)="actualizarPromedio()">
+          <option *ngFor="let alumno of listaAlumnos" [ngValue]="alumno.id_alumno">Alumno ID: {{ alumno.id_alumno }}</option>
+        </select>
+      </div>
+    </div>
+
+    <div style="text-align: center; padding: 20px; background: #f8f9fa; border-radius: 8px; border: 2px solid #007bff; margin-bottom: 20px;">
+      <h4 style="margin: 0; color: #555;">Promedio Final Ponderado</h4>
+      <h1 style="margin: 10px 0 0 0; font-size: 48px; color: #1e1b4b;">
+        {{ promedioReporte | number:'1.1-2' }}
+      </h1>
+    </div>
+
+    <!-- DETALLE DE LAS NOTAS -->
+    <div style="font-size: 14px; color: #666;">
+      <p><strong>Detalle de evaluaciones:</strong></p>
+      <ul style="padding-left: 20px;">
+        <li *ngFor="let n of notas" 
+            [style.display]="(n.id_alumno === reporteAlumnoId && n.id_curso === reporteCursoId) ? 'list-item' : 'none'">
+          {{ n.nombre_evaluacion }}: {{ n.calificacion }} ({{ n.ponderacion * 100 }}%)
+        </li>
+      </ul>
+    </div>
+
+    <div class="modal-actions" style="margin-top: 25px;">
+      <button class="btn-cancel" style="width: 100%;" (click)="cerrarReporte()">Cerrar Reporte</button>
     </div>
   </div>
 </div>
