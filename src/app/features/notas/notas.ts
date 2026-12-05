@@ -23,26 +23,34 @@ export class NotasComponent implements OnInit {
   private authService = inject(AuthService);
 
   rol = this.authService.getRol();
-
   notas: NotaCurso[] = [];
   listaCursos: Curso[] = [];
   listaAlumnos: Alumno[] = [];
   
   mostrarModal = false;
   editando = false;
-  
-  // Inicializamos con valores por defecto (Parcial = 40%)
   notaActual: NotaCurso = { id_nota: 0, id_curso: 1, id_alumno: 1, nombre_evaluacion: 'Examen Parcial', calificacion: 0, ponderacion: 0.40 };
 
-  // Variables para el Reporte
+  // Variables para el Reporte (Admin)
   mostrarReporte = false;
   reporteAlumnoId: number = 1;
   reporteCursoId: number = 1;
   promedioReporte: number = 0;
 
   ngOnInit(): void { 
-    this.cargarNotas(); 
     this.cargarCombos();
+    
+    // Si es Estudiante (rol 3), pedimos solo sus notas
+    if (this.rol === 3) {
+      const id_usuario = Number(localStorage.getItem('id_usuario'));
+      this.notaService.getNotasPorAlumno(id_usuario).subscribe(data => {
+        this.notas = [...data];
+        this.cdr.detectChanges();
+      });
+    } else {
+      // Si es Admin o Profesor, pedimos todas
+      this.cargarNotas(); 
+    }
   }
 
   cargarNotas() {
@@ -58,16 +66,11 @@ export class NotasComponent implements OnInit {
     this.alumnoService.getAlumnos().subscribe(data => this.listaAlumnos = data);
   }
 
-  // Asigna automáticamente el 40% o 60% según la evaluación
   actualizarPonderacion() {
-    if (this.notaActual.nombre_evaluacion === 'Examen Parcial') {
-      this.notaActual.ponderacion = 0.40;
-    } else if (this.notaActual.nombre_evaluacion === 'Examen Final') {
-      this.notaActual.ponderacion = 0.60;
-    }
+    if (this.notaActual.nombre_evaluacion === 'Examen Parcial') this.notaActual.ponderacion = 0.40;
+    if (this.notaActual.nombre_evaluacion === 'Examen Final') this.notaActual.ponderacion = 0.60;
   }
 
-  // Calcula el promedio para el reporte
   actualizarPromedio() {
     const notasAlumno = this.notas.filter(n => n.id_alumno === Number(this.reporteAlumnoId) && n.id_curso === Number(this.reporteCursoId));
     let promedio = 0;
@@ -75,63 +78,37 @@ export class NotasComponent implements OnInit {
     this.promedioReporte = promedio;
   }
 
-  verReporte() {
-    this.mostrarReporte = true;
-    this.actualizarPromedio();
-  }
-
+  verReporte() { this.mostrarReporte = true; this.actualizarPromedio(); }
   cerrarReporte() { this.mostrarReporte = false; }
 
-  resetFormulario(): NotaCurso { 
-    return { id_nota: 0, id_curso: 1, id_alumno: 1, nombre_evaluacion: 'Examen Parcial', calificacion: 0, ponderacion: 0.40 }; 
-  }
-
-  abrirModalCrear() { 
-    this.editando = false; 
-    this.notaActual = this.resetFormulario(); 
-    this.mostrarModal = true; 
-  }
-
-  abrirModalEditar(nota: NotaCurso) { 
-    this.editando = true; 
-    this.notaActual = { ...nota }; 
-    this.mostrarModal = true; 
-  }
-
+  resetFormulario(): NotaCurso { return { id_nota: 0, id_curso: 1, id_alumno: 1, nombre_evaluacion: 'Examen Parcial', calificacion: 0, ponderacion: 0.40 }; }
+  
+  abrirModalCrear() { this.editando = false; this.notaActual = this.resetFormulario(); this.mostrarModal = true; }
+  abrirModalEditar(nota: NotaCurso) { this.editando = true; this.notaActual = { ...nota }; this.mostrarModal = true; }
   cerrarModal() { this.mostrarModal = false; }
 
   guardar() {
-    // 1. Validar rango de nota (0 a 20)
     if (this.notaActual.calificacion < 0 || this.notaActual.calificacion > 20) {
       alert('La calificación debe estar entre 0 y 20');
       return;
     }
 
-    // 2. Validar que no se duplique la nota del alumno
     if (!this.editando) {
       const notaDuplicada = this.notas.find(n => 
         n.id_alumno === Number(this.notaActual.id_alumno) && 
         n.id_curso === Number(this.notaActual.id_curso) && 
         n.nombre_evaluacion === this.notaActual.nombre_evaluacion
       );
-
       if (notaDuplicada) {
-        alert(`⚠️ El alumno ya tiene una nota registrada para "${this.notaActual.nombre_evaluacion}" en este curso. Por favor, edita la nota existente.`);
+        alert(`⚠️ El alumno ya tiene una nota registrada para "${this.notaActual.nombre_evaluacion}" en este curso.`);
         return;
       }
     }
 
-    // 3. Guardar (Crear o Editar)
     if (this.editando) {
-      this.notaService.updateNota(this.notaActual.id_nota, this.notaActual).subscribe(() => { 
-        this.cargarNotas(); 
-        this.cerrarModal(); 
-      });
+      this.notaService.updateNota(this.notaActual.id_nota, this.notaActual).subscribe(() => { this.cargarNotas(); this.cerrarModal(); });
     } else {
-      this.notaService.createNota(this.notaActual).subscribe(() => { 
-        this.cargarNotas(); 
-        this.cerrarModal(); 
-      });
+      this.notaService.createNota(this.notaActual).subscribe(() => { this.cargarNotas(); this.cerrarModal(); });
     }
   }
 }

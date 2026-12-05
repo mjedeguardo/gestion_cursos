@@ -26,7 +26,10 @@
     <tbody>
       <tr *ngFor="let nota of notas" appResaltar>
         <td data-label="ID">{{ nota.id_nota }}</td>
-        <td data-label="Curso">{{ nota.id_curso }}</td>
+        
+        <!-- Mostramos el nombre del curso si viene del backend, si no, el ID -->
+        <td data-label="Curso">{{ nota.nombre_curso ? nota.nombre_curso : nota.id_curso }}</td>
+        
         <td data-label="Alumno">{{ nota.id_alumno }}</td>
         <td data-label="Evaluación">{{ nota.nombre_evaluacion }}</td>
         <td data-label="Calificación"><strong>{{ nota.calificacion }}</strong></td>
@@ -57,15 +60,14 @@
       </select>
     </div>
 
-  <div class="form-group">
-  <label>Alumno:</label>
-  <select [(ngModel)]="notaActual.id_alumno">
-    <!-- Mostramos el Nombre y Apellido real -->
-    <option *ngFor="let alumno of listaAlumnos" [ngValue]="alumno.id_alumno">
-      {{ alumno.nombre }} {{ alumno.apellido }}
-    </option>
-  </select>
-</div>
+    <div class="form-group">
+      <label>Alumno:</label>
+      <select [(ngModel)]="notaActual.id_alumno">
+        <option *ngFor="let alumno of listaAlumnos" [ngValue]="alumno.id_alumno">
+          {{ alumno.nombre }} {{ alumno.apellido }}
+        </option>
+      </select>
+    </div>
 
     <!-- SELECTOR DE EVALUACIÓN (AUTOMATIZA LA PONDERACIÓN) -->
     <div class="form-group">
@@ -81,7 +83,6 @@
       <input type="number" min="0" max="20" [(ngModel)]="notaActual.calificacion" required>
     </div>
     
-    <!-- Mostramos la ponderación como texto, no como selector -->
     <div class="form-group">
       <label>Ponderación asignada:</label>
       <input type="text" [value]="notaActual.ponderacion * 100 + '%'" disabled style="background: #e9ecef; color: #495057; font-weight: bold;">
@@ -111,7 +112,7 @@
       <div class="form-group" style="flex: 1;">
         <label>Seleccione Alumno:</label>
         <select [(ngModel)]="reporteAlumnoId" (ngModelChange)="actualizarPromedio()">
-          <option *ngFor="let alumno of listaAlumnos" [ngValue]="alumno.id_alumno">Alumno ID: {{ alumno.id_alumno }}</option>
+          <option *ngFor="let alumno of listaAlumnos" [ngValue]="alumno.id_alumno">{{ alumno.nombre }} {{ alumno.apellido }}</option>
         </select>
       </div>
     </div>
